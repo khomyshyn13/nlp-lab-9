@@ -11,7 +11,7 @@ from uuid import uuid4
 import requests
 
 API_URL = "https://api.groq.com/openai/v1/chat/completions"
-MODEL = "llama-3.3-70b-versatile"
+MODEL = "openai/gpt-oss-120b"
 MAX_ANSWERS = 3
 STUDENTS = {
     "student@example.com": "Тестовий Студент",
@@ -170,7 +170,7 @@ def ask_model(api_key, session):
                     "type": "function", "function": {"name": "grade_topic"},
                 },
                 "parallel_tool_calls": False, "temperature": 0.1,
-                "max_completion_tokens": 400,
+                "reasoning_effort": "low", "max_completion_tokens": 2048,
             },
             timeout=(10, 60), allow_redirects=False,
         )
@@ -183,9 +183,11 @@ def ask_model(api_key, session):
             400: "Groq відхилив запит. Спробуйте надіслати відповідь ще раз.",
             401: "Перевірте ключ Groq.",
             403: "Ключ не має доступу до моделі.",
+            404: "Модель недоступна для цього ключа Groq.",
             429: "Вичерпано ліміт Groq. Повторіть запит пізніше.",
         }
-        raise ValueError(errors.get(response.status_code, "Groq тимчасово недоступний."))
+        message = errors.get(response.status_code, "Groq повернув помилку.")
+        raise ValueError(f"{message} (HTTP {response.status_code})")
     try:
         call, = response.json()["choices"][0]["message"]["tool_calls"]
         function = call["function"]
